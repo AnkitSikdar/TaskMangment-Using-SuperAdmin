@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Create Task</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body>
+<div class="container py-4">
+  <h3>Create Task</h3>
+  <form id="form">
+    <div class="mb-3">
+      <label class="form-label">Title</label>
+      <input class="form-control" name="title" required/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Description</label>
+      <textarea class="form-control" name="description" rows="3"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Priority</label>
+      <select class="form-select" name="priority" required>
+        <option>High</option><option>Medium</option><option>Low</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Assign To</label>
+      <select class="form-select" name="assignedTo" required>
+        <% users.forEach(u => { %>
+          <option value="<%= u._id %>"><%= u.name %> — <%= u.role?.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Due Date</label>
+      <input class="form-control" type="date" name="dueDate" required/>
+    </div>
+    <button class="btn btn-primary">Create</button>
+    <a href="/tasks" class="btn btn-secondary">Back</a>
+  </form>
+  <div id="msg" class="mt-3"></div>
+</div>
+
+<script>
+  document.getElementById('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+
+    try {
+      const r = await fetch('/api/tasks', {   // ✅ FIXED: use /api/tasks
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data)
+      });
+
+      const text = await r.text(); // safely read response
+      let j;
+      try {
+        j = JSON.parse(text);
+      } catch {
+        throw new Error("Server did not return JSON:\n" + text);
+      }
+
+      document.getElementById('msg').innerText = j.message || (r.ok ? 'Created' : 'Failed');
+      if (r.ok) setTimeout(() => location.href = '/tasks', 800);
+    } catch (err) {
+      document.getElementById('msg').innerText = err.message;
+    }
+  });
+</script>
+</body>
+</html>
